@@ -96,7 +96,6 @@
         #status { font-family: monospace; font-size: 10px; color: #555; margin-top: 10px; text-transform: uppercase; }
         #coords { font-weight: 500; color: var(--primary); margin-top: 4px; font-size: 14px; }
 
-        /* Hide Scrollbars */
         ::-webkit-scrollbar { display: none; }
     </style>
 </head>
@@ -142,12 +141,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// --- PASTE YOUR FULL PRESET_REGIONS ARRAY HERE ---
-
+// Define your preset regions here. 
+// If you don't have any yet, keep this as an empty array [] so the code doesn't break.
+const PRESET_REGIONS = [
+    // Example: { name: "Left foot - Ankle", pos: [0, 0.1, 0], rot: [0, 0, 0], scale: [0.1, 0.1, 0.1] }
+];
 
 const urls = {
-    left: "https://stuart-mcneill.github.io/leg-selectionv1/LeftLowerLeg.glb",
-    right: "https://stuart-mcneill.github.io/leg-selectionv1/RightLowerLeg.glb"
+    // Note: 'main' branch raw URLs used here
+    left: "https://raw.githubusercontent.com/Stuart-McNeill/leg-selectionv1/main/LeftLowerLeg.glb",
+    right: "https://raw.githubusercontent.com/Stuart-McNeill/leg-selectionv1/971bffc460a769fad0659121b50fb7ea9904420c/RightLowerLeg.glb"
 };
 
 let scene, camera, renderer, controls;
@@ -157,7 +160,7 @@ let mouse = new THREE.Vector2();
 let currentFoot = "right";
 let footGroup = new THREE.Group();
 let markerGroup = new THREE.Group();
-let regionGroup = new THREE.Group(); // This remains invisible
+let regionGroup = new THREE.Group(); 
 
 let isLoaded = false;
 let mode = "rotate"; 
@@ -179,7 +182,6 @@ function init() {
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
 
-    // Lights
     scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 3.0));
     const sun = new THREE.DirectionalLight(0xffffff, 2.0);
     sun.position.set(5, 5, 5);
@@ -188,14 +190,11 @@ function init() {
     scene.add(footGroup);
     scene.add(markerGroup);
     
-    // Key change: Add region group but hide it from the user
     regionGroup.visible = false; 
     scene.add(regionGroup);
 
-    // Initial Load of presets
     PRESET_REGIONS.forEach(data => addRegion(data.name, data.pos, data.rot, data.scale));
 
-    // UI Listeners
     document.getElementById("leftBtn").onclick = () => { currentFoot = "left"; loadFoot(); };
     document.getElementById("rightBtn").onclick = () => { currentFoot = "right"; loadFoot(); };
     document.getElementById("rotateBtn").onclick = () => setMode("rotate");
@@ -253,6 +252,9 @@ function loadFoot() {
         document.getElementById("rightBtn").classList.toggle("active", currentFoot === "right");
         document.getElementById("status").textContent = "System Active";
         isLoaded = true;
+    }, undefined, (error) => {
+        document.getElementById("status").textContent = "Error Loading Model";
+        console.error(error);
     });
 }
 
@@ -264,7 +266,6 @@ function setMode(m) {
 }
 
 function addRegion(name, pos, rot, scale) {
-    // These boxes exist in the scene but stay hidden
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
     mesh.position.set(...pos);
     mesh.rotation.set(...rot);
@@ -287,7 +288,6 @@ function onMouseDown(e) {
         const pos = hits[0].point;
         let region = "External Surface";
         
-        // Search through invisible regions
         regionGroup.children.forEach(box => {
             const side = currentFoot === "left" ? "Left foot" : "Right foot";
             if (!box.userData.name.includes(side)) return;
@@ -298,7 +298,6 @@ function onMouseDown(e) {
             }
         });
 
-        // Add visual marker
         const dot = new THREE.Mesh(
             new THREE.SphereGeometry(0.008), 
             new THREE.MeshBasicMaterial({ color: 0xff4400 })
